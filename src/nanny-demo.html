@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Weekly Nanny Log demo</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f8f3,#141a16);--bar:light-dark(#ecf0e1,#1d2720);--card:light-dark(#fff,#1b231d);--ink:light-dark(#26332b,#eaf0e6);--soft:light-dark(#5d6b5c,#a9b8a7);--line:light-dark(#dde2d3,#334037);--green:#354f3d;--link:light-dark(#354f3d,#b9d3b4);--due:light-dark(#8f3d17,#f3b08c);--duebg:light-dark(#fbe9dd,#40271a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+.in{max-width:720px;margin:auto;padding-inline:16px}
+h1,h2,p{margin:0}h2{font-size:20px;line-height:1.25}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer}
+button.go{background:var(--green);border-color:var(--green);color:#fff;font-weight:600}
+button.text{border:0;background:none;color:var(--link);text-decoration:underline;text-underline-offset:3px;padding-inline:8px}
+:focus-visible{outline:3px solid #7fa06f;outline-offset:2px}
+.soft{color:var(--soft)}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{background:var(--bar);padding-block:20px 18px}
+h1{font-size:30px;line-height:1.1;letter-spacing:-.02em}
+header p{margin-top:8px}
+.note{font-size:14px}
+.who{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:16px;padding:4px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.who button{border:0;background:none}
+.who button[aria-pressed=true]{background:var(--green);color:#fff;font-weight:600}
+</style>
+<header><div class="in">
+<h1>Weekly Nanny Log</h1>
+<p>Log shifts, see what’s owed, and mark the week paid.</p>
+<p class="note soft">This is a demo. The Parker family, the pay rate and every shift are made up.</p>
+<div class="who" role="group" aria-label="Choose a view">
+<button id="asNanny" aria-pressed="true">Nanny’s view</button><button id="asParent" aria-pressed="false">Parent’s view</button></div>
+</div></header>
+
+<main class="in">
+<style>
+.nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-block:20px 12px;text-align:center}
+.nav button{width:48px;padding:0;font-size:22px}
+.nav button:disabled{opacity:.35;cursor:default}
+.owed{background:var(--green);color:#fff;border-radius:18px;padding:22px 20px}
+.owed .big{font-size:clamp(46px,14vw,68px);font-weight:700;line-height:1.05;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.owed dl{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0 0;padding-top:14px;border-top:1px solid #ffffff40}
+.owed dt{font-size:14px;color:#dbe6d6}.owed dd{margin:0;font-size:18px;font-weight:600}
+.owed button{width:100%;margin-top:18px;background:#fff;color:#26332b;border-color:#fff;font-weight:600}
+#hint{margin-top:14px;color:#dbe6d6;font-size:15px}
+</style>
+<div class="nav"><button id="prev" aria-label="Previous week">‹</button><div><h2 id="wk"></h2><div id="rel" class="soft note"></div></div><button id="next" aria-label="Next week">›</button></div>
+<section class="owed" aria-live="polite">
+<div id="lab"></div><div class="big" id="amt"></div>
+<dl><div><dt>Hours</dt><dd id="hrs"></dd></div><div><dt>Hourly pay</dt><dd id="pay"></dd></div><div><dt id="milab">Miles</dt><dd id="mil"></dd></div></dl>
+<p id="hint"></p><button id="mark">Mark week paid</button>
+</section>
+
+<style>
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:28px 0 8px}
+ul{list-style:none;margin:0;padding:0}
+#shifts li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.row b:last-child{font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:14px;padding:2px 10px;border-radius:99px;background:var(--duebg);color:var(--due)}
+.tag.ok{background:var(--bar);color:var(--link)}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;margin-top:6px}
+.empty{border:1px dashed var(--line);border-radius:14px;padding:24px 16px;text-align:center}
+#hist button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:12px 4px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+footer{border-top:1px solid var(--line);margin-top:36px;padding-block:20px 90px}footer a{color:var(--link)}
+#toast{position:fixed;left:16px;right:16px;bottom:16px;max-width:520px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#26332b;color:#fff;border-radius:12px;padding:8px 8px 8px 16px;min-height:52px}
+#toast button{background:none;border-color:#ffffff66;color:#fff}
+</style>
+<div class="head"><h2>Shifts</h2><button class="go" id="add">Add shift</button></div>
+<ul id="shifts"></ul>
+<div class="head"><h2>All weeks</h2><span class="soft note" id="tot"></span></div>
+<ul id="hist"></ul>
+<div class="acts"><button id="copy">Copy week summary</button><button id="rates">Pay settings</button><button id="reset">Reset demo</button></div>
+<footer class="note soft">Built by <a href="https://zoey-chavez-portfolio.vercel.app">Zoey Chavez</a>. “Mark week paid” only keeps a record. It doesn’t send money. Changes you make here aren’t saved.</footer>
+</main>
+<div id="toast" role="status" hidden><span id="msg"></span><button id="undo">Undo</button></div>
+
+<style>
+dialog{width:min(440px,calc(100vw - 24px));border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);padding:20px}
+dialog::backdrop{background:#0008}
+label{display:block;margin-top:14px;font-size:15px}
+input{width:100%;min-height:46px;margin-top:4px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.err{color:var(--due);margin-top:12px}.end{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+</style>
+<dialog id="dShift" aria-labelledby="dT"><form id="fShift" novalidate><h2 id="dT">Add shift</h2>
+<label>Date<input type="date" id="sDate"></label>
+<div class="two"><label>Start<input type="time" id="sStart"></label><label>End<input type="time" id="sEnd"></label></div>
+<label>Miles driven<input type="number" inputmode="decimal" min="0" step="0.1" id="sMiles"></label>
+<label>What you did<input id="sNote" maxlength="120" placeholder="School pickup, park, dinner"></label>
+<p class="err" id="sErr" role="alert"></p>
+<div class="end"><button type="button" data-x>Cancel</button><button class="go">Save shift</button></div></form></dialog>
+<dialog id="dRate" aria-labelledby="rT"><form id="fRate" novalidate><h2 id="rT">Pay settings</h2>
+<div class="two"><label>Dollars per hour<input type="number" inputmode="decimal" min="0" step="0.5" id="rHour"></label><label>Dollars per mile<input type="number" inputmode="decimal" min="0" step="0.01" id="rMile"></label></div>
+<p class="note soft" style="margin-top:12px">Updates unpaid shifts. Paid weeks stay as they were.</p>
+<p class="err" id="rErr" role="alert"></p>
+<div class="end"><button type="button" data-x>Cancel</button><button class="go">Save</button></div></form></dialog>
+
+<script>
+{
+const $=i=>document.getElementById(i),pad=n=>String(n).padStart(2,'0');
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const day=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const plus=(s,n)=>{const d=day(s);d.setDate(d.getDate()+n);return iso(d)};
+const monday=s=>plus(s,-((day(s).getDay()+6)%7));
+const today=()=>iso(new Date());
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const usd=c=>(c/100).toLocaleString('en-US',{style:'currency',currency:'USD'});
+const num=n=>n.toLocaleString('en-US',{maximumFractionDigits:2});
+const fmt=(s,o)=>day(s).toLocaleDateString('en-US',o),md={month:'short',day:'numeric'};
+const mins=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
+const clock=t=>{const[h,m]=t.split(':').map(Number);return`${h%12||12}:${pad(m)} ${h<12?'AM':'PM'}`};
+const hours=s=>(mins(s.end)-mins(s.start))/60;
+const pay=s=>Math.round(hours(s)*s.rate*100),drive=s=>Math.round(s.miles*s.mile*100),cost=s=>pay(s)+drive(s);
+const sum=(a,f)=>a.reduce((t,x)=>t+f(x),0);
+const range=w=>`${fmt(w,md)} – ${fmt(plus(w,6),md)}`;
+const PLAN=[[0,'15:00','18:30',6.4,'School pickup, snack, spelling words'],[1,'15:00','19:00',9.2,'Swim lessons, dinner'],[3,'14:30','18:30',4.8,'Library, bike ride'],[4,'15:00','20:30',11.5,'Park, pizza night, bedtime']];
+function seed(){const now=monday(today()),list=[];let id=1;
+ for(let w=-4;w<=0;w++)PLAN.forEach(([d,start,end,miles,note],i)=>{const date=plus(now,w*7+d);
+  if(w===0&&date>=today()||w===-3&&i===2)return;
+  list.push({id:id++,date,start,end:w===-2&&i===1?'20:00':end,miles,note,rate:22,mile:.7,paid:w<-1?plus(now,w*7+4):''})});
+ return{list,id,rate:22,mile:.7,week:plus(now,-7),role:'nanny'}}
+let S=seed(),before=null,timer=0,editing=null;
+const inWeek=w=>S.list.filter(s=>monday(s.date)===w).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+const save=()=>window.claude?.hot?.snapshot?.(()=>S);
+function toast(t,undo){$('msg').textContent=t;$('undo').hidden=!undo;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,7000)}
+function change(t,fn){before=JSON.stringify(S);fn();draw();toast(t,true)}
+function draw(){
+ const w=S.week,a=inWeek(w),due=a.filter(s=>!s.paid),nanny=S.role==='nanny',now=monday(today()),owed=sum(due,cost),done=a.length&&!due.length;
+ $('asNanny').setAttribute('aria-pressed',nanny);$('asParent').setAttribute('aria-pressed',!nanny);
+ $('wk').textContent=range(w);$('rel').textContent=w===now?'This week':w===plus(now,-7)?'Last week':fmt(w,{year:'numeric'});
+ $('next').disabled=w>=now;
+ $('lab').textContent=done?'Paid '+fmt(a.map(s=>s.paid).sort().pop(),md):nanny?'The Parkers owe you':'You owe Sam';
+ $('amt').textContent=usd(done?sum(a,cost):owed);
+ const v=done?a:due;$('hrs').textContent=num(sum(v,hours));$('pay').textContent=usd(sum(v,pay));
+ $('milab').textContent=`${num(sum(v,s=>s.miles))} miles`;$('mil').textContent=usd(sum(v,drive));
+ $('mark').hidden=!due.length&&!(done&&nanny);
+ $('mark').textContent=done?'Undo paid':nanny?'See it as the parent':'Mark week paid';
+ $('hint').textContent=done?(nanny?'Marked paid. You can undo it if that was a mistake.':'All settled. Nothing to do this week.'):due.length?(nanny?'Waiting for the Parkers to mark this week paid.':'Pay Sam the way you normally do, then record it here.'):'No shifts yet this week.';
+ $('add').hidden=$('rates').hidden=!nanny;
+ $('shifts').innerHTML=a.map(s=>`<li><div class="row"><b>${fmt(s.date,{weekday:'long',...md})}</b><b>${usd(cost(s))}</b></div><div class="soft">${clock(s.start)} – ${clock(s.end)}, ${num(hours(s))} hours, ${num(s.miles)} miles</div>${s.note?`<div>${esc(s.note)}</div>`:''}<div class="foot"><span class="tag ${s.paid?'ok':''}">${s.paid?'Paid':'Not paid yet'}</span>${nanny&&!s.paid?`<span><button class="text" data-edit="${s.id}" aria-label="Edit ${fmt(s.date,md)} shift">Edit</button><button class="text" data-del="${s.id}" aria-label="Delete ${fmt(s.date,md)} shift">Delete</button></span>`:''}</div></li>`).join('')||`<li class="empty soft">${nanny?'Nothing logged this week. Tap Add shift to start.':'Sam hasn’t logged a shift this week.'}</li>`;
+ const weeks=[...new Set(S.list.map(s=>monday(s.date)))].sort().reverse();
+ $('hist').innerHTML=weeks.map(k=>{const x=inWeek(k),u=x.filter(s=>!s.paid);return`<li><button data-week="${k}"${k===w?' aria-current="true"':''}><span><b>${range(k)}</b><br><span class="soft note">${num(sum(x,hours))} hours, ${usd(sum(x,cost))}</span></span><span class="tag ${u.length?'':'ok'}">${u.length?usd(sum(u,cost))+' due':'Paid'}</span></button></li>`}).join('');
+ $('tot').textContent=usd(sum(S.list.filter(s=>!s.paid),cost))+' due in total';
+ save()}
+function openShift(s){editing=s?s.id:null;const t=today(),d=S.week===monday(t)?t:S.week;
+ $('dT').textContent=s?'Edit shift':'Add shift';$('sDate').max=t;$('sDate').value=s?s.date:d;$('sStart').value=s?s.start:'15:00';$('sEnd').value=s?s.end:'18:00';$('sMiles').value=s?s.miles:'0';$('sNote').value=s?s.note:'';$('sErr').textContent='';$('dShift').showModal()}
+$('asNanny').onclick=()=>{S.role='nanny';draw()};$('asParent').onclick=()=>{S.role='parent';draw()};
+$('prev').onclick=()=>{S.week=plus(S.week,-7);draw()};$('next').onclick=()=>{S.week=plus(S.week,7);draw()};
+$('mark').onclick=()=>{const a=inWeek(S.week),due=a.filter(s=>!s.paid);
+ if(!due.length)change('Week marked not paid.',()=>a.forEach(s=>s.paid=''));
+ else if(S.role==='nanny'){S.role='parent';draw()}
+ else change('Week marked paid.',()=>due.forEach(s=>s.paid=today()))};
+$('add').onclick=()=>openShift();
+$('shifts').onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=+(b.dataset.edit||b.dataset.del),s=S.list.find(x=>x.id===id);
+ if(b.dataset.edit)openShift(s);else change('Shift deleted.',()=>S.list=S.list.filter(x=>x.id!==id))};
+$('hist').onclick=e=>{const b=e.target.closest('button');if(b){S.week=b.dataset.week;draw();scrollTo({top:0})}};
+$('fShift').onsubmit=e=>{e.preventDefault();const date=$('sDate').value,start=$('sStart').value,end=$('sEnd').value,miles=+$('sMiles').value;
+ const other=S.list.some(s=>s.id!==editing&&s.date===date&&start<s.end&&end>s.start);
+ const bad=!date||!start||!end?'Add a date, start time and end time.':date>today()?'Pick today or an earlier date.':end<=start?'The end time needs to be after the start time.':!(miles>=0&&miles<1000)?'Miles should be between 0 and 999.':other?'This overlaps a shift you already logged.':'';
+ $('sErr').textContent=bad;if(bad)return;
+ const v={date,start,end,miles,note:$('sNote').value.trim()};
+ change(editing?'Shift updated.':'Shift added.',()=>{if(editing)Object.assign(S.list.find(s=>s.id===editing),v);else S.list.push({id:S.id++,...v,rate:S.rate,mile:S.mile,paid:''});S.week=monday(date)});$('dShift').close()};
+$('rates').onclick=()=>{$('rHour').value=S.rate;$('rMile').value=S.mile;$('rErr').textContent='';$('dRate').showModal()};
+$('fRate').onsubmit=e=>{e.preventDefault();const r=$('rHour').value,m=$('rMile').value;
+ if(r===''||m===''||!(+r>=0&&+r<1000&&+m>=0&&+m<100)){$('rErr').textContent='Enter both rates as dollar amounts.';return}
+ change('Pay settings saved.',()=>{S.rate=+r;S.mile=+m;S.list.forEach(s=>{if(!s.paid){s.rate=+r;s.mile=+m}})});$('dRate').close()};
+document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+$('undo').onclick=()=>{if(before){S=JSON.parse(before);before=null;draw()}$('toast').hidden=true};
+$('reset').onclick=()=>change('Demo reset.',()=>S=seed());
+$('copy').onclick=async()=>{const a=inWeek(S.week),t=[`Nanny week: ${range(S.week)}`,...a.map(s=>`${fmt(s.date,{weekday:'short',...md})}: ${clock(s.start)} – ${clock(s.end)}, ${num(hours(s))} hours, ${num(s.miles)} miles, ${usd(cost(s))}`),`Total: ${usd(sum(a,cost))}`,`Still owed: ${usd(sum(a.filter(s=>!s.paid),cost))}`].join('\n');
+ try{await navigator.clipboard.writeText(t);toast('Week summary copied.')}catch{toast('Your browser blocked copying.')}};
+const start=d=>{if(d&&Array.isArray(d.list))S=d;draw()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}
+</script></body></html>
